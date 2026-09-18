@@ -1,0 +1,19 @@
+# Environnements virtuels Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# macOS
+.DS_Store
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Dataset (trop volumineux pour GitHub - ~188 Mo, 20k images)
+data/
+
+# Modeles entraines > 100 Mo (limite GitHub)
+models/mask_detector_best.keras
+models/mask_v4_best.keras
+models/mask_v4_final.keras

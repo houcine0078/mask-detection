@@ -1,0 +1,499 @@
+\documentclass[11pt,a4paper]{article}
+
+% ===================== PACKAGES =====================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{tcolorbox}
+\usepackage{amssymb}
+\usepackage[colorlinks=true,linkcolor=emsiblue,urlcolor=emsiblue]{hyperref}
+
+% ===================== COULEURS =====================
+\definecolor{emsiblue}{RGB}{31,73,125}
+\definecolor{maskgreen}{RGB}{0,150,0}
+\definecolor{maskred}{RGB}{200,0,0}
+\definecolor{codebg}{RGB}{244,244,244}
+\definecolor{notebg}{RGB}{234,242,250}
+
+% ===================== STYLE DES TITRES =====================
+\titleformat{\section}{\Large\bfseries\color{emsiblue}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{emsiblue}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.6em}
+
+% ===================== EN-TÊTE / PIED =====================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Mohamed Lemine \& Aymen Nadir — EMSI Rabat, 4IASDR}
+\fancyhead[R]{\small PFA — Détection de Masque}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ===================== BLOC CODE =====================
+\newtcolorbox{codebox}{colback=codebg,colframe=codebg,boxrule=0pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\ttfamily\small}
+
+% ===================== BLOC NOTE =====================
+\newtcolorbox{notebox}{colback=notebg,colframe=emsiblue,boxrule=0.8pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt}
+
+\newcommand{\fix}{{\color{maskred}\textbf{[Corrigé]}}~}
+\newcommand{\new}{{\color{maskgreen}\textbf{[Ajouté]}}~}
+
+\renewcommand{\arraystretch}{1.25}
+
+% ===================================================================
+\begin{document}
+
+% ===================== PAGE DE GARDE =====================
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\Large\bfseries\color{emsiblue} ÉCOLE MAROCAINE DES SCIENCES DE L'INGÉNIEUR\\[0.3cm]
+EMSI RABAT — 4IASDR\par}
+\vspace{1.5cm}
+\rule{\linewidth}{0.5pt}\\[0.4cm]
+{\huge\bfseries Projet de Fin d'Année (PFA)\par}
+\vspace{0.8cm}
+{\LARGE\bfseries Détection Automatique du Port\\ du Masque de Sécurité\par}
+\vspace{0.4cm}
+{\Large par Deep Learning (Transfer Learning)\par}
+\vspace{0.3cm}
+\rule{\linewidth}{0.5pt}\\[0.3cm]
+{\large\itshape Résumé Détaillé (Version corrigée) — Toutes les Phases\par}
+\vspace{2.5cm}
+
+\begin{tabular}{rl}
+\textbf{Auteurs :} & Mohamed Lemine Ould Cheikh El Moustaphe \\
+                   & Aymen Nadir \\[0.3cm]
+\textbf{Encadrant :} & Pr. PFA \\[0.3cm]
+\textbf{Filière :} & Ingénierie en Intelligence Artificielle (4IASDR) \\[0.3cm]
+\textbf{Année :} & 2025 -- 2026 \\
+\end{tabular}
+
+\vfill
+{\small EMSI Rabat — 2ème Semestre — Deep Learning\par}
+\end{titlepage}
+
+% ===================== NOTE VERSION =====================
+\begin{notebox}
+\textbf{Note sur cette version « updated » :} ce document corrige 3 incohérences présentes
+dans la version initiale (\texttt{Detail-PFA.pdf}) et ajoute le résultat final manquant.
+Les corrections sont signalées par \fix et les ajouts par \new, et reposent sur les
+\textbf{vrais chiffres} issus du notebook exécuté (\texttt{mask\_detection\_v4.ipynb}) et du
+contenu réel des dossiers \texttt{data/}.
+\end{notebox}
+
+\tableofcontents
+\newpage
+
+% ===================== 1. INTRODUCTION =====================
+\section{Introduction du Projet}
+
+\subsection{Contexte et Objectif}
+Conception et déploiement d'un système de \textbf{détection automatique du port du masque de
+sécurité} par apprentissage profond (Deep Learning). Le système classifie \textbf{en temps réel}
+si une personne porte ou non un masque, à partir d'un flux vidéo ou d'une image.
+
+\subsection{Pipeline Global}
+\begin{codebox}
+Image / Vidéo\\
+\hspace*{1em}$\rightarrow$ Détection de visage \hspace*{1em}(DNN OpenCV — Caffe SSD ResNet 300x300)\\
+\hspace*{1em}$\rightarrow$ Classification CNN \hspace*{2em}(InceptionV3 — 299x299x3)\\
+\hspace*{1em}$\rightarrow$ Résultat \hspace*{4.8em}(with\_mask | without\_mask)
+\end{codebox}
+\textbf{Deux étages distincts :}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Détection} = \emph{où} sont les visages $\rightarrow$ modèle OpenCV DNN pré-entraîné (non réentraîné).
+  \item \textbf{Classification} = \emph{que porte} le visage $\rightarrow$ \textbf{notre} modèle entraîné (InceptionV3).
+\end{itemize}
+
+\subsection{Classes de Sortie}
+\begin{itemize}[leftmargin=*]
+  \item {\color{maskgreen}\textbf{with\_mask}} — masque correctement porté
+  \item {\color{maskred}\textbf{without\_mask}} — aucun masque détecté
+\end{itemize}
+
+% ===================== 2. DATASET =====================
+\section{Dataset}
+
+\subsection{Distribution des Données \fix}
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Split} & \textbf{with\_mask} & \textbf{without\_mask} & \textbf{Total} & \textbf{Proportion} \\
+\midrule
+Entraînement & 7\,997 & 6\,925 & \textbf{14\,922} & 73,6\% \\
+Validation   & 1\,345 & 1\,327 & \textbf{2\,672}  & 13,2\% \\
+Test         & 1\,355 & 1\,319 & \textbf{2\,674}  & 13,2\% \\
+\midrule
+\textbf{Total} & \textbf{10\,697} & \textbf{9\,571} & \textbf{20\,268} & 100\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{notebox}
+\fix La version initiale indiquait « train = 9\,060 », ce qui contredisait sa propre section
+« Structure du projet » (7\,997 + 6\,925). Le \textbf{vrai} nombre d'images d'entraînement est
+\textbf{14\,922} (confirmé par le contenu des dossiers et la sortie du notebook :
+\emph{« Train images : 14\,922 »}). Le total réel est \textbf{20\,268 images}.
+\end{notebox}
+
+\subsection{Sources — 3 Datasets Kaggle Fusionnés}
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+\textbf{Dataset Kaggle} & \textbf{Images} \\
+\midrule
+andrewmvd/face-mask-detection & 4\,072 \\
+ashishjangra27/face-mask-12k & 11\,792 \\
+spandanpatnaik09/face-mask-detector & 2\,079 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Pourquoi fusionner 3 datasets ?} Pour maximiser la diversité des visages, des angles de
+prise de vue, des conditions d'éclairage et des types de masques $\rightarrow$ meilleure
+\textbf{généralisation} et moins de surapprentissage. La classe \texttt{mask\_weared\_incorrect}
+(présente dans le 3\textsuperscript{e} dataset) a été \textbf{retirée} pour rester en classification
+\textbf{binaire}, puis les classes ont été équilibrées.
+
+% ===================== 3. PRÉTRAITEMENT =====================
+\section{Prétraitement et Augmentation des Données}
+
+\subsection{Normalisation}
+Toutes les images sont normalisées dans l'intervalle \textbf{[0, 1]} via un facteur
+\texttt{rescale = 1/255}.
+
+\subsection{Augmentations (appliquées uniquement sur le train set)}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Technique} & \textbf{Valeur} \\
+\midrule
+Rotation & $\pm 25^\circ$ \\
+Zoom & $\pm 25\%$ \\
+Flip horizontal & Oui \\
+Décalage largeur & $\pm 20\%$ \\
+Décalage hauteur & $\pm 20\%$ \\
+Luminosité & [0.7, 1.3] \\
+Décalage de canal (channel shift) & 20 \\
+Fill mode & nearest \\
+\bottomrule
+\end{tabular}
+\end{center}
+Le \textbf{val/test} ne subit \textbf{aucune} augmentation (juste \texttt{rescale 1/255}) pour une
+évaluation honnête.
+
+\subsection{Poids de Classes (Class Weighting)}
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+\textbf{Classe} & \textbf{Poids} \\
+\midrule
+with\_mask & 0.7658 \\
+without\_mask & 1.4404 \\
+\bottomrule
+\end{tabular}
+\end{center}
+La classe minoritaire (\texttt{without\_mask}) est davantage pondérée pour que le modèle ne soit pas
+biaisé vers la classe majoritaire — alternative au sur-échantillonnage manuel.
+
+% ===================== 4. ARCHITECTURE =====================
+\section{Architecture du Modèle}
+
+\subsection{Base : InceptionV3 (Transfer Learning)}
+\begin{itemize}[leftmargin=*]
+  \item Modèle de base : \textbf{InceptionV3} pré-entraîné sur \textbf{ImageNet}
+  \item \texttt{include\_top=False} — la tête de classification originale est retirée
+  \item Taille d'entrée : \textbf{299 $\times$ 299 $\times$ 3}
+  \item Paramètres totaux : \textbf{$\approx$ 22,38 millions}
+\end{itemize}
+\textbf{Pourquoi InceptionV3 ?} Excellent rapport précision/vitesse, modules Inception (convolutions
+multi-échelles), conçu pour la classification d'images. Les features de bas niveau (bords, textures,
+formes) sont déjà apprises sur $>$ 1 million d'images — il suffit d'adapter la tête.
+
+\subsection{Tête de Classification Personnalisée}
+\begin{codebox}
+InceptionV3 (base pré-entraînée, gelée en Phase 1)\\
+\hspace*{6em}|\\
+GlobalAveragePooling2D\\
+\hspace*{6em}|\\
+BatchNormalization\\
+\hspace*{6em}|\\
+Dense(256, relu)  $\rightarrow$  Dropout(0.5)\\
+\hspace*{6em}|\\
+BatchNormalization\\
+\hspace*{6em}|\\
+Dense(128, relu)  $\rightarrow$  Dropout(0.4)\\
+\hspace*{6em}|\\
+Dense(64, relu)   $\rightarrow$  Dropout(0.3)\\
+\hspace*{6em}|\\
+Dense(2, softmax)\\
+\hspace*{6em}|\\
+{[} with\_mask | without\_mask {]}
+\end{codebox}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{BatchNormalization} : stabilise et accélère l'entraînement (normalise les activations).
+  \item \textbf{Dropout progressif (0.5 $\rightarrow$ 0.4 $\rightarrow$ 0.3)} : régularisation contre l'\textbf{overfitting}.
+\end{itemize}
+
+% ===================== 5. ENTRAÎNEMENT =====================
+\section{Entraînement — 2 Phases}
+
+\subsection{Phase 1 — Feature Extraction (Base Gelée) \fix}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Paramètre} & \textbf{Valeur} \\
+\midrule
+Époques & \textbf{5} \;{\color{maskred}(et non 20)} \\
+Learning rate & $10^{-3}$ \\
+Batch size & 32 \\
+Base InceptionV3 & Gelée (tous les poids figés) \\
+Optimiseur & Adam \\
+Fonction de perte & Categorical Crossentropy \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Objectif :} entraîner \textbf{uniquement} la tête de classification ajoutée, sans dégrader
+les poids pré-entraînés $\rightarrow$ convergence rapide et stable.
+
+\subsection{Phase 2 — Fine-Tuning (40 dernières couches dégelées) \fix}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Paramètre} & \textbf{Valeur} \\
+\midrule
+Époques & \textbf{8} \;{\color{maskred}(et non 30 ; EarlyStopping peut arrêter avant)} \\
+Learning rate & $10^{-5}$ (très faible) \\
+Batch size & 32 \\
+Base InceptionV3 & 40 dernières couches dégelées \\
+Paramètres entraînables & $\approx$ 6,64 M \\
+Optimiseur & Adam \\
+Fonction de perte & Categorical Crossentropy \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Objectif :} affiner les couches profondes pour qu'elles s'adaptent au domaine
+(visages + masques). Le \textbf{learning rate très faible ($10^{-5}$)} évite de « détruire » les
+poids pré-entraînés.
+
+\begin{notebox}
+\fix La version initiale annonçait 20 + 30 époques. Les logs réels du notebook montrent
+\textbf{« Epoch 1/5 »} (Phase 1) puis \textbf{« Epoch 1/8 »} (Phase 2). Les vraies valeurs sont
+donc \textbf{5 et 8 époques}, avec EarlyStopping qui peut interrompre plus tôt.
+\end{notebox}
+
+\subsection{Callbacks d'Entraînement \fix}
+\begin{center}
+\begin{tabular}{lp{9.5cm}}
+\toprule
+\textbf{Callback} & \textbf{Rôle} \\
+\midrule
+EarlyStopping & Arrête l'entraînement si \texttt{val\_loss} ne s'améliore pas pendant \textbf{3} époques {\color{maskred}(patience=3, et non 7)}, restaure les meilleurs poids \\
+ReduceLROnPlateau & Réduit le LR ($\times 0.5$) si stagnation pendant 3 époques (min $10^{-7}$) \\
+ModelCheckpoint & Sauvegarde automatiquement le meilleur modèle selon \texttt{val\_accuracy} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ===================== 6. ÉVALUATION =====================
+\section{Évaluation du Modèle (\texttt{evaluate.py})}
+
+\subsection{Métriques calculées sur le Test Set (2\,674 images)}
+\begin{itemize}[leftmargin=*]
+  \item Accuracy globale (\%)
+  \item Precision, Recall, F1-score par classe (with\_mask / without\_mask)
+  \item Matrice de confusion — version absolue \textbf{et} version normalisée (\%)
+  \item Courbe ROC / AUC — binaire
+  \item Distribution des scores de confiance — correct vs incorrect
+  \item Temps d'inférence moyen : \textbf{$\approx$ 3,6 ms/image}
+\end{itemize}
+
+% ===================== 7. RÉSULTATS =====================
+\section{Résultats Finaux \new}
+
+Résultats réels issus de l'évaluation sur le \textbf{test set (2\,674 images)}.
+
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+\textbf{Métrique globale} & \textbf{Valeur} \\
+\midrule
+Accuracy globale & \textbf{98,39\%} \\
+Macro F1-score & \textbf{98,39\%} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Rapport de classification détaillé :}
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Classe} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} & \textbf{Support} \\
+\midrule
+with\_mask & 97,88\% & 98,97\% & 98,42\% & 1\,355 \\
+without\_mask & 98,93\% & 97,80\% & 98,36\% & 1\,319 \\
+\midrule
+\textbf{Accuracy} & & & \textbf{98,39\%} & 2\,674 \\
+\textbf{Macro avg} & 98,40\% & 98,38\% & 98,39\% & 2\,674 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Lecture rapide des métriques :}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Precision} = parmi les visages prédits « sans masque », combien le sont vraiment.
+  \item \textbf{Recall} = parmi les vrais « sans masque », combien ont bien été détectés.
+  \item \textbf{F1} = moyenne harmonique de Precision et Recall.
+  \item \textbf{Matrice de confusion} = répartition VP / FP / VN / FN.
+\end{itemize}
+
+% ===================== 8. TEMPS RÉEL =====================
+\section{Détection Temps Réel (\texttt{realtime\_detection.py})}
+
+\subsection{Pipeline d'inférence — frame par frame}
+\begin{codebox}
+1. Capture webcam 720p / 30 FPS (thread asynchrone séparé)\\
+2. Détection des visages : DNN OpenCV (Caffe SSD ResNet), 300x300, seuil 0.6\\
+3. Extraction de la ROI (région d'intérêt) + marge de 10\%\\
+4. Prétraitement : redimensionnement 299x299, normalisation [0,1]\\
+5. Prédiction : InceptionV3, tf.function (warm-up 3 passes), seuil masque 0.55\\
+6. Lissage temporel : 5 frames, majority voting pondéré par la confiance\\
+7. Affichage : rectangle vert/rouge + label + score + HUD (FPS, nb visages)
+\end{codebox}
+
+\subsection{Configuration complète}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Paramètre} & \textbf{Valeur} \\
+\midrule
+Modèle de classification & \texttt{mask\_detector\_best.keras} \\
+Entrée modèle & 299 $\times$ 299 $\times$ 3 \\
+Détecteur de visages & DNN OpenCV (Caffe SSD ResNet) \\
+Seuil confiance visage & 0.6 \\
+Seuil classification masque & 0.55 \\
+Lissage temporel & 5 frames (majority voting pondéré) \\
+Résolution webcam & 1280 $\times$ 720 (720p) \\
+FPS cible & 30 FPS \\
+Threading & Streaming asynchrone (daemon thread) \\
+Optimisation & tf.function compilée \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Contrôles clavier}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Couleur / Touche} & \textbf{Signification} \\
+\midrule
+{\color{maskgreen}Vert} & MASQUE OK (with\_mask) \\
+{\color{maskred}Rouge} & PAS DE MASQUE (without\_mask) \\
+\texttt{q} & Quitter l'application \\
+\texttt{s} & Sauvegarder un screenshot \\
+\texttt{r} & Réinitialiser les statistiques \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Optimisations techniques}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Thread asynchrone} : capture webcam dans un thread séparé $\rightarrow$ aucun blocage du traitement.
+  \item \textbf{tf.function} : prédiction compilée en graphe TensorFlow $\rightarrow$ latence minimale.
+  \item \textbf{Warm-up} : 3 passes « à vide » pour initialiser le graphe compilé.
+  \item \textbf{Détection 1 frame sur 2} : réduit la charge CPU/GPU sans impact visuel perceptible.
+  \item \textbf{Accélération Apple Silicon} : \texttt{tensorflow-metal 1.2.0} exploite le GPU M1/M4.
+\end{itemize}
+
+% ===================== 9. STRUCTURE =====================
+\section{Structure du Projet}
+\begin{codebox}
+Projet-Pfa/\\
+|-- data/\hspace*{4em}\# Dataset (train / val / test, 2 classes)\\
+|\hspace*{1em}|-- train/  with\_mask 7\,997 · without\_mask 6\,925\\
+|\hspace*{1em}|-- val/\hspace*{2.4em}with\_mask 1\,345 · without\_mask 1\,327\\
+|\hspace*{1em}`-- test/\hspace*{1.8em}with\_mask 1\,355 · without\_mask 1\,319\\
+|-- models/\hspace*{2.6em}\# Modèles entraînés + courbes / matrices\\
+|\hspace*{1em}|-- mask\_detector\_best.keras  (Production, $\approx$137 MB)\\
+|\hspace*{1em}`-- *.png\hspace*{3.4em}\# Courbes, confusion, ROC, confiance\\
+|-- face\_detector/\hspace*{1em}\# Détecteur de visages OpenCV DNN\\
+|-- docs/\hspace*{3.4em}\# Rapports et présentations\\
+|-- mask\_detection\_v4.ipynb  \# Notebook complet (entraînement + éval)\\
+|-- evaluate.py\hspace*{2em}\# Évaluation sur le test set\\
+|-- realtime\_detection.py  \# Détection temps réel (webcam)\\
+`-- requirements.txt
+\end{codebox}
+
+% ===================== 10. TECHNOLOGIES =====================
+\section{Technologies Utilisées}
+\begin{center}
+\begin{tabular}{llp{7cm}}
+\toprule
+\textbf{Outil} & \textbf{Version} & \textbf{Rôle} \\
+\midrule
+TensorFlow / Keras & 2.16.2 & Framework d'entraînement et d'inférence \\
+tensorflow-metal & 1.2.0 & Accélération GPU Apple Silicon (M1/M4) \\
+InceptionV3 & — & Backbone CNN (Transfer Learning, $\approx$22,3 M params) \\
+OpenCV DNN & $\geq$ 4.7 & Détection de visages (Caffe SSD ResNet) \\
+scikit-learn & $\geq$ 1.2 & Métriques : F1, ROC, AUC, matrice de confusion \\
+Albumentations & — & Augmentation de données avancée \\
+NumPy & 1.26.4 & Calcul matriciel \\
+Matplotlib / Seaborn & — & Visualisation des courbes et matrices \\
+Kaggle Hub & — & Téléchargement des datasets Kaggle \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ===================== 11. POINTS CLÉS =====================
+\section{Points Clés à Retenir}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Résultat final : 98,39\% d'accuracy} et \textbf{98,39\% de macro-F1} sur le test set (2\,674 images). \new
+  \item \textbf{Transfer Learning en 2 phases} : Phase 1 = base gelée (entraîne la tête, 5 époques) ;
+        Phase 2 = fine-tuning des 40 dernières couches avec LR très faible ($10^{-5}$, 8 époques)
+        pour ne pas dégrader les poids pré-entraînés. \fix
+  \item \textbf{3 datasets fusionnés} ($\approx$ 20\,268 images, dont 14\,922 en train) $\rightarrow$ diversité et généralisation. \fix
+  \item \textbf{Class weighting} (0.7658 / 1.4404) $\rightarrow$ corrige le déséquilibre résiduel sans sur-échantillonnage.
+  \item \textbf{Lissage temporel (5 frames)} $\rightarrow$ résout le scintillement des prédictions en temps réel (majority voting pondéré).
+  \item \textbf{tf.function compilée} $\rightarrow$ latence d'inférence $\approx$ 3,6 ms/image.
+  \item \textbf{DNN OpenCV (Caffe SSD) vs Haar Cascade} $\rightarrow$ plus robuste aux variations de pose, d'éclairage et d'occlusion.
+  \item \textbf{Architecture de la tête} : GlobalAveragePooling2D + 3 couches Dense avec Dropout progressif (0.5 $\rightarrow$ 0.4 $\rightarrow$ 0.3) et BatchNormalization.
+\end{enumerate}
+
+% ===================== 12. COMMANDES =====================
+\section{Commandes d'Exécution}
+\begin{codebox}
+\# Se placer à la racine du projet\\
+cd "Projet-Pfa"\\
+\\
+\# Activer l'environnement virtuel (Python 3.9)\\
+source venv/bin/activate\\
+\\
+\# 1. Entraînement (ouvre Jupyter)\\
+jupyter notebook mask\_detection\_v4.ipynb\\
+\\
+\# 2. Évaluation sur le test set\\
+python evaluate.py\\
+\\
+\# 3. Détection temps réel (webcam)\\
+python realtime\_detection.py
+\end{codebox}
+
+\vspace{1.5cm}
+\begin{center}
+\rule{6cm}{0.4pt}\\[0.3cm]
+Mohamed Lemine Ould Cheikh El Moustaphe \& Aymen Nadir\\
+EMSI Rabat — 4IASDR — 2025/2026\\
+\textit{Document « detail-updated » — version corrigée et complétée.}
+\end{center}
+
+\end{document}

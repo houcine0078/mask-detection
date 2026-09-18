@@ -1,0 +1,10 @@
+tensorflow>=2.10
+opencv-python>=4.7
+numpy>=1.23
+matplotlib>=3.6
+seaborn>=0.12
+scikit-learn>=1.2
+mtcnn>=0.1.1
+imutils>=0.5.4
+kagglehub
+albumentations

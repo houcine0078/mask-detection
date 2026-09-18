@@ -1,0 +1,670 @@
+% =====================================================================
+% Présentation PFA — Détection Automatique du Port du Masque
+% Style : Old Academic Green Design (Warsaw + Serif + EMSI Green)
+% =====================================================================
+
+\documentclass[10pt,aspectratio=169]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usefonttheme{serif}
+
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,
+                backgrounds,calc,overlay-beamer-styles}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+
+% =====================================================================
+%  THÈME WARSAW — PALETTE VERTE EMSI
+% =====================================================================
+\usetheme{Warsaw}
+
+% Palette
+\definecolor{emsigreen}{RGB}{0,128,96}
+\definecolor{emsidark}{RGB}{0,90,68}
+\definecolor{emsimid}{RGB}{0,105,80}
+\definecolor{emsilight}{RGB}{0,160,115}
+\definecolor{emsiaccent}{RGB}{180,120,20}   % or chaud — accent complémentaire
+\definecolor{bordeaux}{RGB}{120,25,40}      % alertblock
+\definecolor{verdpale}{RGB}{238,250,244}    % fond blocs
+\definecolor{ivoirvert}{RGB}{244,252,248}   % fond slides
+\definecolor{reglevert}{RGB}{140,185,160}   % séparateur
+
+% Alias utilisés dans le corps du document
+\colorlet{navydark}{emsidark}
+\colorlet{navymid}{emsimid}
+\colorlet{blockbg}{verdpale}
+\colorlet{pagebg}{ivoirvert}
+\colorlet{rulegray}{reglevert}
+
+% Couleurs Warsaw → vert
+\setbeamercolor{structure}{fg=emsigreen}
+\setbeamercolor{palette primary}{fg=white,   bg=emsidark}
+\setbeamercolor{palette secondary}{fg=white, bg=emsigreen}
+\setbeamercolor{palette tertiary}{fg=white,  bg=emsimid}
+\setbeamercolor{palette quaternary}{fg=white,bg=emsidark}
+\setbeamercolor{frametitle}{fg=white,        bg=emsidark}
+\setbeamercolor{title}{fg=emsidark}
+\setbeamercolor{author}{fg=emsimid}
+\setbeamercolor{institute}{fg=emsimid}
+\setbeamercolor{date}{fg=emsigreen}
+\setbeamercolor{normal text}{fg=emsidark,    bg=ivoirvert}
+
+% Blocs
+\setbeamercolor{block title}{fg=white, bg=emsidark}
+\setbeamercolor{block body}{fg=emsidark, bg=verdpale}
+\setbeamerfont{block title}{series=\bfseries, size=\small}
+\setbeamerfont{block body}{size=\small, shape=\itshape}
+
+\setbeamercolor{alertblock title}{fg=white,    bg=bordeaux}
+\setbeamercolor{alertblock body}{fg=emsidark,  bg=bordeaux!8}
+
+\setbeamercolor{exampleblock title}{fg=white,   bg=emsilight}
+\setbeamercolor{exampleblock body}{fg=emsidark, bg=emsilight!10}
+
+% Items : carré vert classique
+\setbeamertemplate{itemize item}{\color{emsigreen}\tiny$\blacksquare$}
+\setbeamertemplate{itemize subitem}{\color{emsimid}\tiny$\square$}
+\setbeamerfont{itemize/enumerate body}{size=\small}
+\setbeamercovered{transparent=6}
+
+% Footer
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.33\paperwidth,ht=2.4ex,dp=1.2ex,
+        left,leftskip=0.5em]{palette primary}
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.34\paperwidth,ht=2.4ex,dp=1.2ex,
+        center]{palette secondary}
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.33\paperwidth,ht=2.4ex,dp=1.2ex,
+        right,rightskip=0.5em]{palette primary}
+      \usebeamerfont{date in head/foot}%
+      \insertframenumber{} / \inserttotalframenumber
+    \end{beamercolorbox}}%
+}
+
+% =====================================================================
+%  PAGE DE TITRE — Warsaw natif, titre en blanc
+% =====================================================================
+% On garde le rendu Warsaw par défaut (pas de \setbeamertemplate{title page})
+% Seule la couleur du titre est forcée en blanc pour être lisible
+% sur le fond coloré que Warsaw génère automatiquement.
+\setbeamercolor{title}{fg=white}
+\setbeamercolor{subtitle}{fg=white}
+\setbeamercolor{author in title page}{fg=white}
+\setbeamercolor{institute in title page}{fg=white!85}
+\setbeamercolor{date in title page}{fg=emsigreen!80}
+
+% =====================================================================
+%  STYLES TIKZ — coins droits, vert EMSI
+% =====================================================================
+\tikzset{
+  bloc/.style={
+    rectangle, draw=emsidark, line width=0.9pt,
+    fill=verdpale,
+    minimum width=2.2cm, minimum height=0.72cm,
+    align=center, font=\tiny\bfseries\sffamily
+  },
+  bloccnn/.style={ bloc, draw=emsigreen, fill=emsigreen!14 },
+  blocred/.style={ bloc, draw=emsimid,   fill=emsimid!10   },
+  blocor/.style={  bloc, draw=bordeaux,  fill=bordeaux!8   },
+  fleche/.style={
+    thick, ->, >=Stealth[round], color=emsidark
+  }
+}
+
+% =====================================================================
+%  MÉTADONNÉES
+% =====================================================================
+\title[Détection de Masque par CNN]{%
+  Détection Automatique du Port du Masque Facial}
+\subtitle{Approche par Transfer Learning sur Architecture InceptionV3\\
+          et Déploiement en Inférence Temps Réel}
+\author[Nadir \& Lemine]{%
+  Aymen \textsc{Nadir} \and
+  Mohamed \textsc{Lemine Ould Cheikh El Moustaphe}}
+\institute[EMSI Rabat]{%
+  École Marocaine des Sciences de l'Ingénieur --- EMSI Rabat\\
+  Filière : Ingénierie en Intelligence Artificielle (4IASDR)\\[0.3em]
+  \textit{Encadrante :} Pr. Aarich Mounia}
+\date{Année universitaire 2025 -- 2026}
+
+% =====================================================================
+\begin{document}
+
+%──────────────────────────────────────────────────────────────────────
+% SLIDE 1 — Titre
+%──────────────────────────────────────────────────────────────────────
+\begin{frame}[plain]
+  \transboxout
+  \titlepage
+\end{frame}
+
+%──────────────────────────────────────────────────────────────────────
+% SLIDE 2 — Introduction & Problématique
+%──────────────────────────────────────────────────────────────────────
+\begin{frame}{Introduction \& Problématique}
+  \transfade[duration=0.4]
+  \begin{columns}[T]
+    \column{0.47\textwidth}
+
+    \onslide<1->{%
+    \begin{block}{Contexte applicatif}
+      Le port du masque constitue une mesure de prévention sanitaire
+      essentielle dans les environnements à risque où une surveillance
+      manuelle exhaustive demeure coûteuse et peu fiable.
+    \end{block}}
+
+    \vspace{0.28cm}
+    \onslide<2->{%
+    \begin{alertblock}{Verrou scientifique}
+      La variabilité intra-classe (morphologies, types de masques,
+      éclairage) et la contrainte temps réel rendent ce problème
+      non trivial pour les approches classiques de vision.
+    \end{alertblock}}
+
+    \column{0.50\textwidth}
+
+    \onslide<3->{%
+    \begin{exampleblock}{Question de recherche}
+      \smallskip
+      \textit{Comment concevoir un système de classification binaire
+      \emph{masque / sans masque} atteignant une haute précision
+      dans des conditions réelles variées, tout en satisfaisant
+      les contraintes d'inférence temps réel ?}
+    \end{exampleblock}}
+
+    \vspace{0.28cm}
+    \onslide<4->{%
+    \begin{block}{Hypothèse de travail}
+      Le Transfer Learning sur InceptionV3, combiné à une stratégie
+      d'augmentation de données et à un lissage temporel, constitue
+      une réponse adéquate à ce problème.
+    \end{block}}
+
+  \end{columns}
+\end{frame}
+
+%──────────────────────────────────────────────────────────────────────
+% SLIDE 3 — Objectifs & Méthodologie
+%──────────────────────────────────────────────────────────────────────
+\begin{frame}{Objectifs \& Méthodologie}
+  \transboxout[duration=0.35]
+  \begin{columns}[T]
+    \column{0.47\textwidth}
+    \textbf{Objectifs scientifiques}
+    \begin{itemize}
+      \item<1-> Constituer un corpus robuste et équilibré
+                par fusion de sources hétérogènes.
+      \item<2-> Adapter InceptionV3 au domaine cible
+                par Transfer Learning bi-phasé.
+      \item<3-> Concevoir un pipeline d'inférence temps réel
+                satisfaisant les contraintes de latence.
+    \end{itemize}
+
+    \column{0.50\textwidth}
+    \centering\vspace{0.1cm}
+    \begin{tikzpicture}[node distance=0.42cm]
+      \node[bloc, fill=emsidark!12, draw=emsidark,
+            minimum width=3.8cm, visible on=<1->] (A)
+        {Revue de littérature};
+      \node[bloccnn, below=of A, minimum width=3.8cm,
+            visible on=<1->] (B)
+        {Constitution du corpus};
+      \node[bloccnn, below=of B, minimum width=3.8cm,
+            visible on=<2->] (C)
+        {Transfer Learning (InceptionV3)};
+      \node[bloccnn, below=of C, minimum width=3.8cm,
+            visible on=<3->] (D)
+        {Évaluation \& validation};
+      \node[blocred, below=of D, minimum width=3.8cm,
+            visible on=<3->] (E)
+        {Déploiement temps réel};
+      \draw[fleche, visible on=<1->] (A)--(B);
+      \draw[fleche, visible on=<2->] (B)--(C);
+      \draw[fleche, visible on=<3->] (C)--(D);
+      \draw[fleche, visible on=<3->] (D)--(E);
+    \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+%──────────────────────────────────────────────────────────────────────
+% SLIDE 4 — Fondements théoriques
+% FIX : scope-based visibility (pas d'artefact de transparence),
+%        colonnes élargies, ellipses recalculées pour la largeur dispo
+%──────────────────────────────────────────────────────────────────────
+\begin{frame}{Fondements théoriques : des ANN aux CNN}
+  \transfade[duration=0.4]
+  \begin{columns}[T]
+
+    % ── Colonne figure : 0.46 → ~6.5 cm disponibles ──────────────────
+    \column{0.46\textwidth}
+    \centering\vspace{0.15cm}
+
+    % scale=0.85 ; outer ellipse rx=3.6 → largeur réelle 6.12 cm < 6.5 cm ✓
+    % Positions recalculées : CNN à (0,-0.65) r=0.50 → top=-0.15
+    %   DL label à y=0.25 → dist. CNN centre = 0.90 > r ✓ (pas de chevauchement)
+    \begin{tikzpicture}[scale=0.85]
+
+      % ── IA (toujours visible) ──────────────────────────────────────
+      \draw[line width=1.2pt, emsidark!45, fill=emsidark!9]
+        (0,0) ellipse (3.6 and 2.45);
+      \node[font=\scriptsize\bfseries, text=emsidark]
+        at (0, 1.90) {Intelligence Artificielle};
+
+      % ── ML (overlay 2) ────────────────────────────────────────────
+      \begin{scope}[visible on=<2->]
+        \draw[line width=1.1pt, emsigreen!75, fill=emsigreen!20]
+          (0,-0.22) ellipse (2.65 and 1.72);
+        \node[font=\scriptsize\bfseries, text=emsigreen!85!black]
+          at (0, 0.98) {Machine Learning};
+      \end{scope}
+
+      % ── Deep Learning (overlay 3) ──────────────────────────────────
+      % DL ellipse centre (0,-0.42), top=0.60
+      % label à y=0.25 : clairement au-dessus du CNN (top CNN = -0.15)
+      \begin{scope}[visible on=<3->]
+        \draw[line width=1.0pt, emsilight!90, fill=emsilight!35]
+          (0,-0.42) ellipse (1.62 and 1.02);
+        \node[font=\tiny\bfseries, text=emsidark!90]
+          at (0, 0.25) {Deep Learning};
+      \end{scope}
+
+      % ── CNN (overlay 4) ────────────────────────────────────────────
+      % Centré à (0,-0.65), r=0.50 → top=-0.15, bottom=-1.15
+      % Tout le label est DANS l'ellipse DL (bottom DL=-1.44) ✓
+      \begin{scope}[visible on=<4->]
+        \draw[line width=1.4pt, emsidark, fill=emsidark]
+          (0,-0.65) circle (0.50);
+        \node[font=\small\bfseries, text=white]
+          at (0,-0.65) {CNN};
+        % Label discret sous le cercle, DANS l'ellipse DL
+        \node[font=\fontsize{5.2}{5.2}\selectfont,
+              text=emsidark!75, align=center]
+          at (0,-1.26) {\itshape notre architecture};
+      \end{scope}
+
+    \end{tikzpicture}
+
+    % ── Colonne texte : 0.51 ─────────────────────────────────────────
+    \column{0.51\textwidth}
+    \vspace{0.1cm}
+    \onslide<2->{%
+    \begin{block}{Pourquoi le Deep Learning ?}
+      \begin{itemize}
+        \item<2-> \textbf{Apprentissage automatique :} les
+                  caractéristiques pertinentes sont apprises
+                  depuis les données, sans ingénierie manuelle.
+        \item<3-> \textbf{Hiérarchie de représentations :}
+                  bords → textures → formes → objets sémantiques.
+        \item<4-> \textbf{CNN :} architecture spécialisée pour
+                  les données structurées spatialement (images).
+      \end{itemize}
+    \end{block}}
+
+    \vspace{0.25cm}
+    \onslide<4->{%
+    \textbf{Opération fondamentale --- convolution :}
+    \[
+      \mathcal{S}(i,j)
+        = \sum_{m,n}\mathcal{I}(i{+}m,j{+}n)
+          \cdot\mathcal{K}(m,n)+b
+    \]
+    {\footnotesize\itshape
+      $\mathcal{K}$ : filtre appris par rétropropagation,
+      $b$ : biais.}}
+
+  \end{columns}
+\end{frame}
+
+%──────────────────────────────────────────────────────────────────────
+% SLIDE 5 — InceptionV3 & Transfer Learning
+%──────────────────────────────────────────────────────────────────────
+\begin{frame}{Architecture InceptionV3 \& Stratégie de Transfer Learning}
+  \transwipe[direction=180,duration=0.35]
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \onslide<1->{%
+    \begin{block}{Module Inception --- extraction multi-échelle}
+      La cellule de base applique en parallèle plusieurs opérateurs
+      de convolution pour capturer des structures multi-échelles :
+      \begin{multline*}
+        \mathbf{h} = \mathrm{Concat}\!\bigl[
+          \mathrm{Conv}_{1\times1},\;
+          \mathrm{Conv}_{3\times3},\\
+          \mathrm{Conv}_{5\times5},\;
+          \mathrm{MaxPool}
+        \bigr](\mathbf{x})
+      \end{multline*}
+    \end{block}}
+
+    \column{0.48\textwidth}
+    \onslide<2->{%
+    \begin{block}{Phase I --- Feature Extraction}
+      Les poids de la base InceptionV3 sont \textbf{gelés}.
+      Seule la tête personnalisée est optimisée avec un taux
+      d'apprentissage standard. Convergence rapide et stable.
+    \end{block}}
+    \vspace{0.3cm}
+    \onslide<3->{%
+    \begin{exampleblock}{Phase II --- Fine-Tuning ciblé}
+      Un sous-ensemble des couches profondes est progressivement
+      dégelé et affiné avec un taux très faible
+      ($\eta_2 \ll \eta_1$) pour préserver les représentations
+      génériques acquises sur ImageNet.
+    \end{exampleblock}}
+  \end{columns}
+\end{frame}
+
+%──────────────────────────────────────────────────────────────────────
+% SLIDE 6 — Corpus & Protocole expérimental
+%──────────────────────────────────────────────────────────────────────
+\begin{frame}{Corpus \& Protocole Expérimental}
+  \transfade[duration=0.4]
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \onslide<1->{%
+    \begin{block}{Constitution du corpus}
+      Fusion de trois ensembles publics (Kaggle) pour maximiser
+      la diversité morphologique et environnementale :
+      \begin{itemize}
+        \item<1-> Classes équilibrées :
+                  \texttt{mask\_weared} / \texttt{not\_weared}
+        \item<2-> Partition stratifiée :
+                  entraînement, validation, test
+        \item<2-> Élimination des duplicats et contrôle qualité
+      \end{itemize}
+    \end{block}}
+
+    \column{0.48\textwidth}
+    \onslide<3->{%
+    \begin{block}{Régularisation par augmentation}
+      Transformations à la volée pour simuler la variabilité
+      des conditions réelles : rotation, flip horizontal,
+      zoom, variation de luminosité.
+    \end{block}}
+    \vspace{0.3cm}
+    \onslide<4->{%
+    \begin{block}{Pilotage de l'entraînement}
+      \begin{itemize}
+        \item \textit{EarlyStopping} : arrêt sur stagnation
+        \item \textit{ReduceLROnPlateau} : adaptation du LR
+        \item \textit{ModelCheckpoint} : meilleur état sauvegardé
+      \end{itemize}
+    \end{block}}
+  \end{columns}
+\end{frame}
+
+%──────────────────────────────────────────────────────────────────────
+% SLIDE 7 — Architecture du modèle
+%──────────────────────────────────────────────────────────────────────
+\begin{frame}{Architecture du Modèle Proposé}
+  \transboxout[duration=0.35]
+  \begin{columns}[T]
+    \column{0.40\textwidth}
+    \centering\vspace{0.1cm}
+    \begin{tikzpicture}[node distance=0.26cm,
+                        every node/.style={font=\scriptsize}]
+      \node[bloc, draw=emsidark, fill=emsidark!12,
+            minimum width=3.2cm, minimum height=0.65cm,
+            visible on=<1->] (base)
+        {\bfseries InceptionV3 (base gelée)};
+      \node[bloccnn, below=of base,
+            minimum width=3.2cm, minimum height=0.62cm,
+            visible on=<2->] (gap)
+        {Global Average Pooling};
+      \node[bloccnn, below=of gap,
+            minimum width=3.2cm, minimum height=0.62cm,
+            visible on=<3->] (bn)
+        {Batch Normalization};
+      \node[blocred, below=of bn,
+            minimum width=3.2cm, minimum height=0.62cm,
+            visible on=<4->] (d1)
+        {Dense(256) + Dropout};
+      \node[blocred, below=of d1,
+            minimum width=3.2cm, minimum height=0.62cm,
+            visible on=<4->] (d2)
+        {Dense(128) + Dropout};
+      \node[blocred, below=of d2,
+            minimum width=3.2cm, minimum height=0.62cm,
+            visible on=<4->] (d3)
+        {Dense(64)\ + Dropout};
+      \node[bloccnn, below=of d3,
+            minimum width=3.2cm, minimum height=0.65cm,
+            visible on=<5->] (out)
+        {\bfseries Dense(2) --- Softmax};
+      \draw[fleche, visible on=<2->] (base)--(gap);
+      \draw[fleche, visible on=<3->] (gap)--(bn);
+      \draw[fleche, visible on=<4->] (bn)--(d1);
+      \draw[fleche, visible on=<4->] (d1)--(d2);
+      \draw[fleche, visible on=<4->] (d2)--(d3);
+      \draw[fleche, visible on=<5->] (d3)--(out);
+    \end{tikzpicture}
+
+    \column{0.57\textwidth}
+    \vspace{0.2cm}
+    \textbf{Justification des choix de conception}
+    \begin{itemize}
+      \item<2-> \textbf{Global Average Pooling :} réduit le nombre
+                de paramètres tout en préservant la localisation spatiale.
+      \item<3-> \textbf{Batch Normalization :} stabilisation des
+                distributions d'activation inter-couches.
+      \item<4-> \textbf{Dropout décroissant :} régularisation
+                progressive pour contraindre les représentations.
+      \item<5-> \textbf{Softmax binaire :} probabilités a posteriori
+                directement interprétables pour la décision.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+%──────────────────────────────────────────────────────────────────────
+% SLIDE 8 — Pipeline d'inférence temps réel
+% FIX : 2 lignes en zigzag pour éviter le débordement horizontal
+%──────────────────────────────────────────────────────────────────────
+\begin{frame}{Pipeline d'Inférence Temps Réel}
+  \transwipe[direction=0,duration=0.35]
+
+  % ── Diagramme 2 rangées ────────────────────────────────────────────
+  \begin{center}
+  \begin{tikzpicture}[
+      node distance = 0.38cm and 0.32cm,
+      every node/.style={font=\tiny\bfseries\sffamily}
+  ]
+    % ── Rangée 1 (gauche → droite) ──
+    \node[bloc, draw=emsidark, fill=emsidark!12,
+          minimum width=2.9cm, minimum height=0.78cm,
+          visible on=<1->] (acq)
+      {1.\ Acquisition\\{\normalfont\tiny thread dédié}};
+
+    \node[bloccnn, right=of acq,
+          minimum width=2.9cm, minimum height=0.78cm,
+          visible on=<2->] (det)
+      {2.\ Détection visages\\{\normalfont\tiny DNN OpenCV}};
+
+    \node[bloccnn, right=of det,
+          minimum width=2.9cm, minimum height=0.78cm,
+          visible on=<3->] (pre)
+      {3.\ Prétraitement\\{\normalfont\tiny $299\times299$, norm.}};
+
+    % ── Rangée 2 (droite → gauche) ──
+    \node[bloccnn, below=0.55cm of pre,
+          minimum width=2.9cm, minimum height=0.78cm,
+          visible on=<4->] (cls)
+      {4.\ Inférence\\{\normalfont\tiny InceptionV3 compilée}};
+
+    \node[blocred, left=of cls,
+          minimum width=2.9cm, minimum height=0.78cm,
+          visible on=<5->] (lis)
+      {5.\ Lissage temporel\\{\normalfont\tiny vote majoritaire ($k$)}};
+
+    \node[bloccnn, left=of lis,
+          minimum width=2.9cm, minimum height=0.78cm,
+          visible on=<6->] (aff)
+      {6.\ Affichage annoté\\{\normalfont\tiny boîtes + score}};
+
+    % ── Flèches rangée 1 ──
+    \draw[fleche, visible on=<2->] (acq) -- (det);
+    \draw[fleche, visible on=<3->] (det) -- (pre);
+    % ── Coude rangée 1→2 ──
+    \draw[fleche, visible on=<4->] (pre) -- (cls);
+    % ── Flèches rangée 2 ──
+    \draw[fleche, visible on=<5->] (cls) -- (lis);
+    \draw[fleche, visible on=<6->] (lis) -- (aff);
+  \end{tikzpicture}
+  \end{center}
+
+  \vspace{0.18cm}
+  % ── Blocs explicatifs ──────────────────────────────────────────────
+  \begin{columns}[T]
+    \column{0.50\textwidth}
+    \onslide<7->{%
+    \begin{block}{Optimisations architecturales}
+      \begin{itemize}
+        \item Découplage capture / inférence par \textit{threading}.
+        \item Compilation en graphe statique via \texttt{tf.function}.
+        \item Accélération matérielle (\texttt{tensorflow-metal}).
+      \end{itemize}
+    \end{block}}
+
+    \column{0.47\textwidth}
+    \onslide<8->{%
+    \begin{block}{Lissage temporel par vote majoritaire}
+      Buffer circulaire de taille $k$ par visage suivi :
+      \[
+        \tilde{y}_t = \arg\max_{c\in\{0,1\}}
+        \sum_{i=t-k}^{t}\mathbf{1}[\hat{y}_i = c]
+      \]
+      Élimine les oscillations inter-frames.
+    \end{block}}
+  \end{columns}
+\end{frame}
+
+%──────────────────────────────────────────────────────────────────────
+% SLIDE 9 — Résultats & Discussion
+%──────────────────────────────────────────────────────────────────────
+\begin{frame}{Résultats \& Discussion}
+  \transfade[duration=0.4]
+  \begin{columns}[T]
+    \column{0.50\textwidth}
+    \begin{block}{Observations qualitatives}
+      \begin{itemize}
+        \item<1-> \textbf{Généralisation satisfaisante} sur l'ensemble
+                  de test --- absence de surapprentissage confirmée.
+        \item<2-> \textbf{Symétrie inter-classes} attestant
+                  l'efficacité du rééquilibrage par pondération.
+        \item<3-> \textbf{Capacité discriminante élevée :}
+                  séparation nette des distributions de scores.
+        \item<4-> \textbf{Stabilité temporelle} confirmant l'apport
+                  du mécanisme de lissage par vote majoritaire.
+      \end{itemize}
+    \end{block}
+
+    \column{0.47\textwidth}
+    \onslide<5->{%
+    \begin{exampleblock}{Analyse des cas limites}
+      Certaines configurations dégradent les performances de manière
+      prévisible : masques transparents, profils extrêmes, forte
+      contre-clarté. Ces situations demeurent marginales en contexte
+      opérationnel réel.
+    \end{exampleblock}}
+    \vspace{0.3cm}
+    \onslide<6->{%
+    \begin{alertblock}{Bilan système}
+      Latence d'inférence compatible avec une surveillance fluide,
+      sur matériel grand public, sans configuration spécialisée.
+    \end{alertblock}}
+  \end{columns}
+\end{frame}
+
+%──────────────────────────────────────────────────────────────────────
+% SLIDE 10 — Conclusion & Perspectives
+%──────────────────────────────────────────────────────────────────────
+\begin{frame}{Conclusion \& Perspectives}
+  \transboxout[duration=0.4]
+  \begin{columns}[T]
+    \column{0.50\textwidth}
+    \onslide<1->{%
+    \begin{block}{Contributions}
+      \begin{itemize}
+        \item Corpus multi-sources robuste et équilibré.
+        \item Protocole de Transfer Learning bi-phasé adapté
+              à un domaine médical contraint.
+        \item Pipeline temps réel optimisé avec lissage temporel
+              et compilation graphe statique.
+      \end{itemize}
+    \end{block}}
+    \vspace{0.25cm}
+    \onslide<2->{%
+    \begin{exampleblock}{Perspectives d'extension}
+      \begin{itemize}
+        \item Classification ternaire (\textit{masque mal porté})
+        \item Quantification pour déploiement embarqué
+        \item Interprétabilité via Grad-CAM
+        \item Interface de supervision (Streamlit / Flask)
+      \end{itemize}
+    \end{exampleblock}}
+
+    \column{0.46\textwidth}
+    \onslide<1->{%
+    \begin{alertblock}{Bilan général}
+      Ce projet démontre la faisabilité d'un système de détection
+      automatique du port du masque alliant haute précision,
+      robustesse et déploiement temps réel sur matériel grand public.
+    \end{alertblock}}
+    \vspace{0.3cm}
+    \onslide<2->{%
+    \begin{block}{Compétences consolidées}
+      \begin{itemize}
+        \item Maîtrise de TensorFlow / Keras et OpenCV.
+        \item Pipeline d'entraînement reproductible.
+        \item Arbitrage précision / latence d'inférence.
+      \end{itemize}
+    \end{block}}
+  \end{columns}
+\end{frame}
+
+%──────────────────────────────────────────────────────────────────────
+% SLIDE 11 — Remerciements — fond blanc, style académique sobre
+%──────────────────────────────────────────────────────────────────────
+\begin{frame}[plain]
+  % Aucune transition, aucune animation — fond blanc natif Warsaw
+  \vfill
+  \centering
+
+  {\Large\bfseries\color{emsidark}
+    Merci pour votre attention}
+
+  \vspace{0.9cm}
+
+  {\normalsize\color{emsimid}\itshape
+    Questions \& Discussion}
+
+  \vspace{1.3cm}
+
+  {\color{reglevert}\rule{11cm}{0.5pt}}
+
+  \vspace{0.6cm}
+
+  {\small\color{emsidark}
+    Aymen \textsc{Nadir}
+    \quad $\bullet$ \quad
+    Mohamed \textsc{Lemine Ould Cheikh El Moustaphe}\\[0.5em]
+    \textit{Encadrante :} Pr.\ Aarich Mounia
+    \quad $\bullet$ \quad
+    EMSI Rabat \textendash{} 4IASDR \textendash{} 2025/2026}
+
+  \vfill
+\end{frame}
+
+\end{document}
