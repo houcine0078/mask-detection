@@ -75,5 +75,4 @@ python realtime_detection.py
 - InceptionV3 (Transfer Learning, 299×299)
 - Matplotlib / Seaborn / scikit-learn
 
-## Auteurs
-Mohamed Lemine Ould Cheikh El Moustaphe · Aymen Nadir — EMSI Rabat, 4IASDR
+
