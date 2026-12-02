@@ -1,78 +1,90 @@
-# 🔬 Détection de Port du Masque de Sécurité — PFA
+# 😷 Détection de Port du Masque en Temps Réel
 
 ## Description
-Projet de Fin d'Année (PFA) — Système de détection automatique du port du masque de sécurité par Transfer Learning sur InceptionV3. Le modèle classifie les visages en 2 catégories :
-- ✅ **With Mask** — Masque correctement porté
-- ❌ **Without Mask** — Pas de masque
+Système de détection et de classification automatique du port du masque facial en temps réel par Deep Learning (**Transfer Learning sur MobileNetV2**). L'application détecte les visages via un réseau **OpenCV DNN (Caffe SSD)** et classe chaque visage en **3 catégories** :
 
-## Architecture
+- ✅ **Masque OK** (`with_mask`) — Masque correctement porté
+- ⚠️ **Masque Mal Porté** (`mask_weared_incorrect`) — Masque mal positionné
+- ❌ **Pas de Masque** (`without_mask`) — Aucun masque détecté
+
+## Architecture & Fonctionnalités
+```text
+Flux Webcam → Détection de visages (OpenCV DNN / Caffe SSD) → Prétraitement RGB (224×224) → Classification CNN (MobileNetV2) → Lissage temporel
 ```
-Image/Vidéo → Détection de visages (DNN OpenCV / Caffe SSD) → Classification CNN (InceptionV3 299×299) → Résultat
-```
+
+- **Inférence asynchrone multithread :** Exécution du détecteur de visages et du classifieur dans un thread dédié afin de maintenir un flux vidéo fluide sans blocage d'affichage.
+- **Lissage temporel (`PredictionSmoother`) :** Vote pondéré par la confiance sur plusieurs frames consécutives pour éliminer les oscillations de prédiction.
+- **Contrôles clavier en direct :**
+  - `q` : Quitter l'application et afficher le résumé statistique
+  - `s` : Enregistrer une capture d'écran (`capture_<timestamp>.png`)
+  - `r` : Réinitialiser les statistiques de détection
 
 ## Structure du Projet
-```
+```text
 mask-detection/
-├── data/                        # Dataset (train / val / test, 2 classes)
-│   ├── train/
-│   │   ├── with_mask/
-│   │   └── without_mask/
-│   ├── val/
-│   │   ├── with_mask/
-│   │   └── without_mask/
-│   └── test/
-│       ├── with_mask/
-│       └── without_mask/
-├── models/                      # Modèles entraînés + courbes / matrices
-│   ├── mask_detector_best.keras
-│   ├── mask_detector_final.keras
-│   └── *.png                    # Courbes, matrices de confusion, ROC
 ├── face_detector/               # Détecteur de visages OpenCV DNN (Caffe SSD)
 │   ├── deploy.prototxt
 │   └── res10_300x300_ssd_iter_140000.caffemodel
-├── docs/                        # Rapports et présentations
-│   ├── Rapport-Détection de Port du Masque de Sécurité.pdf
-│   ├── Presentation-Deep.pdf
-│   ├── Presentation-PFA.pdf
-│   └── livrables.txt
-├── mask_detection_v4.ipynb      # Notebook complet (entraînement + évaluation)
-├── evaluate.py                  # Script d'évaluation sur le test set
-├── realtime_detection.py        # Détection temps réel (webcam)
-├── requirements.txt
+├── models/                      # Modèle entraîné et courbes de performance
+│   ├── mask_detector_final.keras
+│   └── *.png                    # Matrices de confusion, courbes ROC et d'apprentissage
+├── realtime_detection.py        # Application principale de détection temps réel (webcam)
+├── evaluate.py                  # Script d'évaluation sur jeu de test
+├── mask_detection_v4.ipynb      # Notebook d'entraînement et d'expérimentation
+├── requirements.txt             # Dépendances Python
 └── README.md
 ```
 
 ## Installation
-```bash
-pip install -r requirements.txt
-```
 
-## Dataset
-Les splits `data_v4/{train,val,test}/{with_mask,without_mask}` proviennent de la fusion de 3 datasets publics Kaggle (face-mask-detection, face-mask-12k, face-mask-detector), filtrés en binaire et équilibrés 50/50.
+1. **Cloner le dépôt :**
+   ```bash
+   git clone [https://github.com/houcine0078/mask-detection.git](https://github.com/houcine0078/mask-detection.git)
+   cd mask-detection
+   ```
+
+2. **Créer et activer un environnement virtuel :**
+   ```bash
+   # Windows (PowerShell)
+   python -m venv venv
+   .\venv\Scripts\Activate.ps1
+
+   # Linux / macOS
+   python3 -m venv venv
+   source venv/bin/activate
+   ```
+
+3. **Installer les dépendances :**
+   ```bash
+   pip install -r requirements.txt
+   pip install "opencv-python>=4.7,<5.0"
+   ```
 
 ## Utilisation
 
-### 1. Entraînement
-Ouvrir et exécuter le notebook :
-```bash
-jupyter notebook mask_detection_v4.ipynb
-```
-
-### 2. Évaluation
-```bash
-python evaluate.py
-```
-
-### 3. Détection temps réel
+### Détection en temps réel (Webcam)
 ```bash
 python realtime_detection.py
 ```
 
+### Évaluation du modèle
+*(Nécessite un dossier `data/test/{with_mask,without_mask}`)*
+```bash
+python evaluate.py
+```
+
+### Entraînement / Expérimentation
+```bash
+jupyter notebook mask_detection_v4.ipynb
+```
+
 ## Technologies
-- Python 3.10+
-- TensorFlow / Keras 2.16
-- OpenCV (DNN face detector)
-- InceptionV3 (Transfer Learning, 299×299)
-- Matplotlib / Seaborn / scikit-learn
+- **Langage :** Python 3.10+
+- **Deep Learning :** TensorFlow / Keras (MobileNetV2, entrée RGB `224×224`)
+- **Vision par Ordinateur :** OpenCV (`cv2.dnn` Caffe SSD)
+- **Analyse & Visualisation :** NumPy, Matplotlib, Seaborn, Scikit-learn
 
-
+## Auteur
+**Houcine Oumeslakht**  
+Cycle d'Ingénieur — Développement Digital et Systèmes d'Information, EMSI Rabat  
+GitHub : [@houcine0078](https://github.com/houcine0078)
