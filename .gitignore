@@ -17,3 +17,5 @@ data/
 models/mask_detector_best.keras
 models/mask_v4_best.keras
 models/mask_v4_final.keras
+
+capture_*.png

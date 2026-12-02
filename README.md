@@ -12,7 +12,7 @@ Image/Vidéo → Détection de visages (DNN OpenCV / Caffe SSD) → Classificati
 
 ## Structure du Projet
 ```
-Projet-Pfa/
+mask-detection/
 ├── data/                        # Dataset (train / val / test, 2 classes)
 │   ├── train/
 │   │   ├── with_mask/
@@ -25,7 +25,7 @@ Projet-Pfa/
 │       └── without_mask/
 ├── models/                      # Modèles entraînés + courbes / matrices
 │   ├── mask_detector_best.keras
-│   ├── mask_v4_best.keras
+│   ├── mask_detector_final.keras
 │   └── *.png                    # Courbes, matrices de confusion, ROC
 ├── face_detector/               # Détecteur de visages OpenCV DNN (Caffe SSD)
 │   ├── deploy.prototxt
